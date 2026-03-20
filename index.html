@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>PracticeIncome</title>
+<meta name="application-name" content="PracticeIncome"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="PracticeIncome"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#0a0f0a"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0f0a;
+  --surface: #111811;
+  --surface2: #1a211a;
+  --surface3: #222922;
+  --border: #2a342a;
+  --text: #e8f0e8;
+  --muted: #6a846a;
+  --dim: #3a4a3a;
+  --cash: #7ec87e;
+  --cash-dim: rgba(126,200,126,0.12);
+  --bank: #5ab4d4;
+  --bank-dim: rgba(90,180,212,0.12);
+  --accent: #a8d878;
+  --danger: #c06060;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;padding-bottom:calc(100px + env(safe-area-inset-bottom));}
+
+/* HEADER */
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:18px 18px 0;position:sticky;top:0;z-index:100;}
+.header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.app-title{font-family:'Playfair Display',serif;font-size:22px;line-height:1;color:var(--text);}
+.app-title em{color:var(--accent);font-style:italic;}
+.header-actions{display:flex;gap:6px;align-items:center;}
+.hbtn{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;font-weight:500;cursor:pointer;color:var(--muted);font-family:'IBM Plex Sans',sans-serif;transition:color .15s;white-space:nowrap;}
+.hbtn:hover{color:var(--text);}
+.hbtn.green{color:var(--cash);}
+
+/* NAV */
+.nav-tabs{display:flex;}
+.nav-tab{flex:1;padding:9px 4px;text-align:center;font-size:12px;font-weight:500;border:none;background:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;font-family:'IBM Plex Sans',sans-serif;}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* PAGES */
+.page{display:none;padding:16px;max-width:480px;margin:0 auto;}
+.page.active{display:block;}
+
+/* STAT CARDS */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.stat-card.cash::before{background:var(--cash);}
+.stat-card.bank::before{background:var(--bank);}
+.stat-card.total::before{background:var(--accent);}
+.stat-card.avg::before{background:var(--muted);}
+.stat-card .slbl{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.stat-card .sval{font-family:'Playfair Display',serif;font-size:20px;line-height:1;}
+.stat-card.cash .sval{color:var(--cash);}
+.stat-card.bank .sval{color:var(--bank);}
+.stat-card.total .sval{color:var(--accent);}
+.stat-card.avg .sval{color:var(--muted);}
+.stat-card-wide{grid-column:1/-1;}
+
+/* SECTION TITLE */
+.sec-title{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:18px 0 10px;display:flex;align-items:center;gap:8px;}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* DAY LIST */
+.day-list{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;}
+.day-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;gap:10px;animation:fadeUp .2s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:none;}}
+.day-date-col{min-width:52px;}
+.day-date-day{font-family:'Playfair Display',serif;font-size:22px;line-height:1;color:var(--accent);}
+.day-date-mon{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.day-amounts{flex:1;display:flex;gap:8px;}
+.day-pill{display:flex;align-items:center;gap:4px;background:var(--surface2);border-radius:6px;padding:4px 8px;font-size:12px;}
+.day-pill.cash{color:var(--cash);}
+.day-pill.bank{color:var(--bank);}
+.day-pill-icon{font-size:11px;}
+.day-total{font-family:'Playfair Display',serif;font-size:15px;color:var(--accent);flex-shrink:0;}
+.day-del{background:none;border:none;color:var(--dim);cursor:pointer;font-size:14px;padding:3px;border-radius:5px;transition:color .15s;flex-shrink:0;}
+.day-del:hover{color:var(--danger);}
+.empty{text-align:center;color:var(--dim);font-size:13px;padding:28px 0;}
+
+/* MONTH / YEAR TABLES */
+.period-table{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px;}
+.pt-header{display:grid;grid-template-columns:1fr 80px 80px 80px;padding:8px 12px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.pt-header span{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+.pt-header span:not(:first-child){text-align:right;}
+.pt-row{display:grid;grid-template-columns:1fr 80px 80px 80px;padding:10px 12px;border-bottom:1px solid var(--border);transition:background .15s;cursor:default;}
+.pt-row:last-child{border-bottom:none;}
+.pt-row:hover{background:var(--surface2);}
+.pt-row.highlight{background:var(--cash-dim);}
+.pt-row .pname{font-size:13px;color:var(--text);}
+.pt-row .pval{font-size:13px;text-align:right;}
+.pt-row .pval.cash{color:var(--cash);}
+.pt-row .pval.bank{color:var(--bank);}
+.pt-row .pval.total{color:var(--accent);font-weight:600;}
+.pt-footer{display:grid;grid-template-columns:1fr 80px 80px 80px;padding:10px 12px;background:var(--surface3);border-top:1px solid var(--border);}
+.pt-footer span{font-size:12px;font-weight:600;}
+.pt-footer span:not(:first-child){text-align:right;color:var(--accent);}
+
+/* CHART CARDS */
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px;}
+.chart-card .ctitle{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:2px;}
+.chart-card .csub{font-size:11px;color:var(--dim);margin-bottom:14px;}
+.range-row{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.rbtn{padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'IBM Plex Sans',sans-serif;font-size:11px;cursor:pointer;transition:all .15s;}
+.rbtn.active{background:var(--cash-dim);border-color:var(--cash);color:var(--cash);}
+.no-data{text-align:center;color:var(--dim);font-size:12px;padding:32px 0;}
+
+/* YEAR TOGGLE */
+.year-toggle{display:flex;gap:6px;margin-bottom:14px;}
+.ytbtn{flex:1;padding:8px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'IBM Plex Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;}
+.ytbtn.active{background:var(--cash-dim);border-color:var(--cash);color:var(--cash);}
+
+/* MONTH FILTER */
+.month-nav{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;margin-bottom:0;}
+.mnav-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px;transition:color .15s;}
+.mnav-btn:hover{color:var(--text);}
+.mnav-label{flex:1;text-align:center;font-size:13px;font-weight:500;color:var(--text);}
+
+/* FAB */
+.fab{position:fixed;bottom:24px;right:50%;transform:translateX(50%);background:var(--accent);color:#0a0f0a;border:none;border-radius:50px;padding:13px 26px;font-family:'IBM Plex Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 8px 28px rgba(168,216,120,0.3);display:flex;align-items:center;gap:8px;transition:transform .15s,box-shadow .15s;z-index:200;}
+.fab:hover{transform:translateX(50%) translateY(-2px);box-shadow:0 12px 34px rgba(168,216,120,0.4);}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);z-index:300;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px 20px 0 0;padding:22px 18px 34px;width:100%;max-width:480px;transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);max-height:90vh;overflow-y:auto;}
+.modal-overlay.open .modal{transform:none;}
+.modal-title{font-family:'Playfair Display',serif;font-size:22px;margin-bottom:18px;}
+.form-group{margin-bottom:12px;}
+label{display:block;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+input[type=number],input[type=date]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px;color:var(--text);font-family:'IBM Plex Sans',sans-serif;font-size:14px;outline:none;transition:border-color .15s;-webkit-appearance:none;}
+input:focus{border-color:var(--accent);}
+.amount-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.cash-input:focus{border-color:var(--cash)!important;}
+.bank-input:focus{border-color:var(--bank)!important;}
+.day-total-preview{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px;display:flex;justify-content:space-between;align-items:center;}
+.day-total-preview span:first-child{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.day-total-preview span:last-child{font-family:'Playfair Display',serif;font-size:18px;color:var(--accent);}
+.submit-btn{width:100%;background:var(--accent);color:#0a0f0a;border:none;border-radius:var(--radius-sm);padding:13px;font-family:'IBM Plex Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px;}
+.submit-btn:hover{opacity:.88;}
+.cancel-btn{width:100%;background:none;border:none;color:var(--muted);font-family:'IBM Plex Sans',sans-serif;font-size:13px;cursor:pointer;margin-top:8px;padding:7px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="app-title">Practice<em>Income</em></div>
+    <div class="header-actions">
+      <button class="hbtn green" onclick="exportCSV()">⬇ CSV</button>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('daily',this)">Daily</button>
+    <button class="nav-tab" onclick="showPage('monthly',this)">Monthly</button>
+    <button class="nav-tab" onclick="showPage('yearly',this)">Yearly</button>
+    <button class="nav-tab" onclick="showPage('charts',this)">Charts</button>
+  </div>
+</header>
+
+<!-- DAILY PAGE -->
+<div class="page active" id="page-daily">
+  <div style="margin-bottom:12px;margin-top:2px;">
+    <div class="month-nav">
+      <button class="mnav-btn" onclick="shiftMonth(-1)">‹</button>
+      <div class="mnav-label" id="dailyMonthLabel"></div>
+      <button class="mnav-btn" onclick="shiftMonth(1)">›</button>
+    </div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card cash"><div class="slbl">Cash</div><div class="sval" id="dCash">€0</div></div>
+    <div class="stat-card bank"><div class="slbl">Bank</div><div class="sval" id="dBank">€0</div></div>
+    <div class="stat-card total stat-card-wide"><div class="slbl">Month Total</div><div class="sval" id="dTotal">€0</div></div>
+  </div>
+  <div class="sec-title">Daily Entries</div>
+  <div class="day-list" id="dayList"></div>
+</div>
+
+<!-- MONTHLY PAGE -->
+<div class="page" id="page-monthly">
+  <div class="year-toggle" id="monthlyYearToggle"></div>
+  <div id="monthlyContent"></div>
+</div>
+
+<!-- YEARLY PAGE -->
+<div class="page" id="page-yearly">
+  <div class="year-toggle">
+    <button class="ytbtn active" id="yrCalBtn" onclick="setYearView('cal',this)">Calendar Years</button>
+    <button class="ytbtn" id="yrPracBtn" onclick="setYearView('prac',this)">Practice Years</button>
+  </div>
+  <div id="yearlyContent"></div>
+</div>
+
+<!-- CHARTS PAGE -->
+<div class="page" id="page-charts">
+  <div id="chartsContent"></div>
+</div>
+
+<button class="fab" onclick="openModal()">＋ Record Day</button>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title">Record a Day</div>
+    <div class="form-group"><label>Date</label><input type="date" id="entryDate"/></div>
+    <div class="amount-row">
+      <div class="form-group"><label>💵 Cash (€)</label><input type="number" id="entryCash" class="cash-input" placeholder="0.00" min="0" step="0.01" oninput="updatePreview()"/></div>
+      <div class="form-group"><label>🏦 Bank (€)</label><input type="number" id="entryBank" class="bank-input" placeholder="0.00" min="0" step="0.01" oninput="updatePreview()"/></div>
+    </div>
+    <div class="form-group"><label>Day Total</label>
+      <div class="day-total-preview"><span>Cash + Bank</span><span id="previewTotal">€0.00</span></div>
+    </div>
+    <button class="submit-btn" onclick="saveEntry()">Save Entry</button>
+    <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════
+   DATA
+══════════════════════════════════════ */
+let entries = JSON.parse(localStorage.getItem('pi_entries') || '[{"date":"2022-11-01","cash":0,"bank":1900.0},{"date":"2022-12-01","cash":0,"bank":650.0},{"date":"2023-01-01","cash":0,"bank":1700.0},{"date":"2023-02-01","cash":0,"bank":2150.0},{"date":"2023-03-01","cash":0,"bank":3200.0},{"date":"2023-04-01","cash":0,"bank":2500.0},{"date":"2023-05-01","cash":0,"bank":4170.0},{"date":"2023-06-01","cash":0,"bank":3370.0},{"date":"2023-07-01","cash":0,"bank":5090.0},{"date":"2023-08-01","cash":0,"bank":1350.0},{"date":"2023-09-01","cash":0,"bank":3900.0},{"date":"2023-10-01","cash":0,"bank":5450.0},{"date":"2023-11-01","cash":0,"bank":5150.0},{"date":"2023-12-01","cash":0,"bank":2720.0},{"date":"2024-01-01","cash":0,"bank":7000.0},{"date":"2024-02-01","cash":0,"bank":3300.0},{"date":"2024-03-01","cash":0,"bank":5500.0},{"date":"2024-04-01","cash":0,"bank":7950.0},{"date":"2024-05-01","cash":0,"bank":6250.0},{"date":"2024-06-01","cash":0,"bank":9500.0},{"date":"2024-07-01","cash":0,"bank":10150.0},{"date":"2024-08-01","cash":0,"bank":6600.0},{"date":"2024-09-01","cash":0,"bank":8050.0},{"date":"2024-10-01","cash":0,"bank":8300.0},{"date":"2024-11-01","cash":0,"bank":8650.0},{"date":"2024-12-01","cash":0,"bank":9700.0},{"date":"2025-01-01","cash":0,"bank":9350.0},{"date":"2025-02-01","cash":0,"bank":7550.0},{"date":"2025-03-01","cash":0,"bank":6550.0},{"date":"2025-04-01","cash":0,"bank":7650.0},{"date":"2025-05-01","cash":0,"bank":12300.0},{"date":"2025-06-01","cash":0,"bank":6750.0},{"date":"2025-07-01","cash":0,"bank":12500.0},{"date":"2025-08-01","cash":0,"bank":7700.0},{"date":"2025-09-01","cash":0,"bank":21100.0},{"date":"2025-10-01","cash":0,"bank":14000.0},{"date":"2025-11-01","cash":0,"bank":9100.0},{"date":"2025-12-01","cash":0,"bank":14500.0},{"date":"2026-01-01","cash":0,"bank":12750.0},{"date":"2026-02-01","cash":0,"bank":12050.0}]');
+// entries: [{date:'2022-11-01', cash:500, bank:300}]
+
+const START_YEAR = 2022;
+const START_MONTH = '2022-11'; // Nov 2022
+
+let currentPage = 'daily';
+let dailyMonth = new Date().toISOString().slice(0,7);
+let yearView = 'cal';
+let trendMonths = 12;
+let charts = {};
+let compareMonth = String(new Date().getMonth()+1).padStart(2,'0');
+
+/* ══════════════════════════════════════
+   HELPERS
+══════════════════════════════════════ */
+const fmt = n => '€' + (n||0).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const fmtD = n => '€' + (n||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+
+function allMonths() {
+  const months = [];
+  const now = new Date();
+  let d = new Date(2022, 10, 1); // Nov 2022
+  while (d <= now) {
+    months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);
+    d.setMonth(d.getMonth()+1);
+  }
+  return months;
+}
+
+function monthLabel(m) {
+  const d = new Date(m+'-01');
+  return d.toLocaleString('default',{month:'short',year:'numeric'});
+}
+function monthShort(m) {
+  return new Date(m+'-01').toLocaleString('default',{month:'short'});
+}
+
+function entriesForMonth(m) {
+  return entries.filter(e => e.date.slice(0,7) === m);
+}
+function sumMonth(m) {
+  const es = entriesForMonth(m);
+  return {cash: es.reduce((s,e)=>s+e.cash,0), bank: es.reduce((s,e)=>s+e.bank,0), total: es.reduce((s,e)=>s+e.cash+e.bank,0)};
+}
+
+// Calendar years that have data or are current
+function calYears() {
+  const now = new Date().getFullYear();
+  const years = [];
+  for (let y = START_YEAR; y <= now; y++) years.push(y);
+  return years;
+}
+
+// Practice years: Year 1 = Nov2022-Oct2023, Year 2 = Nov2023-Oct2024, ...
+function pracYears() {
+  const now = new Date();
+  const maxN = (now.getFullYear() - 2022) + (now.getMonth() >= 10 ? 1 : 0);
+  const yrs = [];
+  for (let n = 1; n <= maxN + 1; n++) {
+    const startY = 2021 + n;
+    const label = `Year ${n}`;
+    const start = `${startY}-11`;
+    const endY = startY + 1;
+    const end = `${endY}-10`;
+    yrs.push({n, label, start, end, startY});
+  }
+  return yrs;
+}
+
+function monthsInCalYear(y) {
+  return allMonths().filter(m => m.startsWith(y+''));
+}
+function monthsInPracYear(py) {
+  return allMonths().filter(m => m >= py.start && m <= py.end);
+}
+
+function avgOf(arr) {
+  const nonZero = arr.filter(v => v > 0);
+  return nonZero.length ? nonZero.reduce((a,b)=>a+b,0)/nonZero.length : 0;
+}
+
+/* ══════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════ */
+function showPage(name, el) {
+  currentPage = name;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  el.classList.add('active');
+  renderPage(name);
+}
+function renderPage(name) {
+  if (name==='daily') renderDaily();
+  else if (name==='monthly') renderMonthly();
+  else if (name==='yearly') renderYearly();
+  else if (name==='charts') renderCharts();
+}
+
+/* ══════════════════════════════════════
+   DAILY PAGE
+══════════════════════════════════════ */
+function renderDaily() {
+  const d = new Date(dailyMonth+'-01');
+  document.getElementById('dailyMonthLabel').textContent = d.toLocaleString('default',{month:'long',year:'numeric'});
+  const s = sumMonth(dailyMonth);
+  document.getElementById('dCash').textContent = fmt(s.cash);
+  document.getElementById('dBank').textContent = fmt(s.bank);
+  document.getElementById('dTotal').textContent = fmt(s.total);
+
+  const es = entriesForMonth(dailyMonth).sort((a,b)=>b.date.localeCompare(a.date));
+  const list = document.getElementById('dayList');
+  if (!es.length) { list.innerHTML='<div class="empty">No entries for this month</div>'; return; }
+  list.innerHTML = es.map(e => {
+    const ri = entries.indexOf(e);
+    const dd = new Date(e.date+'T00:00:00');
+    const dayNum = dd.getDate();
+    const mon = dd.toLocaleString('default',{month:'short'});
+    const weekday = dd.toLocaleString('default',{weekday:'short'});
+    const total = e.cash + e.bank;
+    return `<div class="day-item">
+      <div class="day-date-col">
+        <div class="day-date-day">${dayNum}</div>
+        <div class="day-date-mon">${weekday} ${mon}</div>
+      </div>
+      <div class="day-amounts">
+        ${e.cash>0?`<div class="day-pill cash"><span class="day-pill-icon">💵</span>${fmt(e.cash)}</div>`:''}
+        ${e.bank>0?`<div class="day-pill bank"><span class="day-pill-icon">🏦</span>${fmt(e.bank)}</div>`:''}
+      </div>
+      <div class="day-total">${fmt(total)}</div>
+      <button class="day-del" onclick="deleteEntry(${ri})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function shiftMonth(dir) {
+  const d = new Date(dailyMonth+'-01');
+  d.setMonth(d.getMonth()+dir);
+  const newM = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  if (newM < '2022-11') return;
+  if (newM > new Date().toISOString().slice(0,7)) return;
+  dailyMonth = newM;
+  renderDaily();
+}
+
+/* ══════════════════════════════════════
+   MONTHLY PAGE
+══════════════════════════════════════ */
+let monthlyYearFilter = 'all';
+
+function renderMonthly() {
+  const toggle = document.getElementById('monthlyYearToggle');
+  const calYrs = calYears();
+  const options = [{val:'all',label:'All Time'}, ...calYrs.map(y=>({val:'cal-'+y,label:String(y)})), ...pracYears().map(py=>({val:'prac-'+py.n,label:py.label}))];
+  toggle.innerHTML = options.map(o=>`<button class="ytbtn ${monthlyYearFilter===o.val?'active':''}" onclick="setMonthlyFilter('${o.val}',this)">${o.label}</button>`).join('');
+
+  let months;
+  if (monthlyYearFilter === 'all') months = allMonths();
+  else if (monthlyYearFilter.startsWith('cal-')) { const y = parseInt(monthlyYearFilter.split('-')[1]); months = monthsInCalYear(y); }
+  else { const n = parseInt(monthlyYearFilter.split('-')[1]); const py = pracYears().find(p=>p.n===n); months = py ? monthsInPracYear(py) : allMonths(); }
+
+  const rows = months.map(m => {
+    const s = sumMonth(m);
+    return {m, ...s};
+  });
+  const totalCash = rows.reduce((s,r)=>s+r.cash,0);
+  const totalBank = rows.reduce((s,r)=>s+r.bank,0);
+  const totalAll = rows.reduce((s,r)=>s+r.total,0);
+  const avgTotal = avgOf(rows.map(r=>r.total));
+
+  const cont = document.getElementById('monthlyContent');
+  cont.innerHTML = `
+    <div class="stats-grid" style="margin-bottom:12px;">
+      <div class="stat-card total stat-card-wide"><div class="slbl">Period Total</div><div class="sval">${fmt(totalAll)}</div></div>
+      <div class="stat-card cash"><div class="slbl">Cash Total</div><div class="sval">${fmt(totalCash)}</div></div>
+      <div class="stat-card bank"><div class="slbl">Bank Total</div><div class="sval">${fmt(totalBank)}</div></div>
+      <div class="stat-card avg stat-card-wide"><div class="slbl">Monthly Average</div><div class="sval">${fmt(avgTotal)}</div></div>
+    </div>
+    <div class="period-table">
+      <div class="pt-header"><span>Month</span><span>Cash</span><span>Bank</span><span>Total</span></div>
+      ${rows.slice().reverse().map(r=>`
+        <div class="pt-row ${r.m===new Date().toISOString().slice(0,7)?'highlight':''}">
+          <span class="pname">${monthLabel(r.m)}</span>
+          <span class="pval cash">${fmt(r.cash)}</span>
+          <span class="pval bank">${fmt(r.bank)}</span>
+          <span class="pval total">${fmt(r.total)}</span>
+        </div>`).join('')}
+      <div class="pt-footer"><span>Total</span><span>${fmt(totalCash)}</span><span>${fmt(totalBank)}</span><span>${fmt(totalAll)}</span></div>
+    </div>`;
+}
+
+function setMonthlyFilter(val, el) {
+  monthlyYearFilter = val;
+  renderMonthly();
+}
+
+/* ══════════════════════════════════════
+   YEARLY PAGE
+══════════════════════════════════════ */
+function setYearView(v, el) {
+  yearView = v;
+  document.getElementById('yrCalBtn').className = 'ytbtn'+(v==='cal'?' active':'');
+  document.getElementById('yrPracBtn').className = 'ytbtn'+(v==='prac'?' active':'');
+  renderYearly();
+}
+
+function renderYearly() {
+  const cont = document.getElementById('yearlyContent');
+  const allMs = allMonths();
+  const grandTotal = allMs.reduce((s,m)=>s+sumMonth(m).total,0);
+  const grandCash = allMs.reduce((s,m)=>s+sumMonth(m).cash,0);
+  const grandBank = allMs.reduce((s,m)=>s+sumMonth(m).bank,0);
+  const overallAvg = avgOf(allMs.map(m=>sumMonth(m).total));
+
+  let rows = [];
+  if (yearView === 'cal') {
+    rows = calYears().map(y => {
+      const ms = monthsInCalYear(y);
+      const cash = ms.reduce((s,m)=>s+sumMonth(m).cash,0);
+      const bank = ms.reduce((s,m)=>s+sumMonth(m).bank,0);
+      const total = cash+bank;
+      const avg = avgOf(ms.map(m=>sumMonth(m).total));
+      return {label:String(y), cash, bank, total, avg};
+    });
+  } else {
+    rows = pracYears().map(py => {
+      const ms = monthsInPracYear(py);
+      const cash = ms.reduce((s,m)=>s+sumMonth(m).cash,0);
+      const bank = ms.reduce((s,m)=>s+sumMonth(m).bank,0);
+      const total = cash+bank;
+      const avg = avgOf(ms.map(m=>sumMonth(m).total));
+      return {label:py.label, cash, bank, total, avg};
+    });
+  }
+
+  cont.innerHTML = `
+    <div class="stats-grid" style="margin-bottom:12px;">
+      <div class="stat-card total stat-card-wide"><div class="slbl">All-Time Total (since Nov 2022)</div><div class="sval">${fmt(grandTotal)}</div></div>
+      <div class="stat-card cash"><div class="slbl">All-Time Cash</div><div class="sval">${fmt(grandCash)}</div></div>
+      <div class="stat-card bank"><div class="slbl">All-Time Bank</div><div class="sval">${fmt(grandBank)}</div></div>
+      <div class="stat-card avg stat-card-wide"><div class="slbl">Overall Monthly Average</div><div class="sval">${fmt(overallAvg)}</div></div>
+    </div>
+    <div class="period-table">
+      <div class="pt-header"><span>${yearView==='cal'?'Year':'Period'}</span><span>Cash</span><span>Bank</span><span>Total</span></div>
+      ${rows.map(r=>`
+        <div class="pt-row">
+          <span class="pname">${r.label}</span>
+          <span class="pval cash">${fmt(r.cash)}</span>
+          <span class="pval bank">${fmt(r.bank)}</span>
+          <span class="pval total">${fmt(r.total)}</span>
+        </div>`).join('')}
+      <div class="pt-footer"><span>Grand Total</span><span>${fmt(grandCash)}</span><span>${fmt(grandBank)}</span><span>${fmt(grandTotal)}</span></div>
+    </div>
+    <div class="sec-title">Monthly Averages by ${yearView==='cal'?'Calendar Year':'Practice Year'}</div>
+    <div class="period-table">
+      <div class="pt-header" style="grid-template-columns:1fr 1fr;"><span>${yearView==='cal'?'Year':'Period'}</span><span>Monthly Avg</span></div>
+      ${rows.map(r=>`<div class="pt-row" style="grid-template-columns:1fr 1fr;"><span class="pname">${r.label}</span><span class="pval total">${fmt(r.avg)}</span></div>`).join('')}
+      <div class="pt-footer" style="grid-template-columns:1fr 1fr;"><span>Overall Avg</span><span>${fmt(overallAvg)}</span></div>
+    </div>`;
+}
+
+/* ══════════════════════════════════════
+   CHARTS PAGE
+══════════════════════════════════════ */
+let chartTrendN = 12;
+let chartYearSel = calYears()[0];
+let chartCompareMonth = String(new Date().getMonth()+1).padStart(2,'0');
+
+function destroyChart(id) { if(charts[id]){charts[id].destroy();delete charts[id];} }
+
+function renderCharts() {
+  const cont = document.getElementById('chartsContent');
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const calYrs = calYears();
+
+  cont.innerHTML = `
+    <!-- Trend line -->
+    <div class="chart-card">
+      <div class="ctitle">Monthly Income Trend</div>
+      <div class="csub">Total income over consecutive months</div>
+      <div class="range-row" id="trendRangeRow">
+        ${[6,12,24,'All'].map((n,i)=>`<button class="rbtn ${(n===12||(!i&&chartTrendN===n))?'active':''} " onclick="setTrendN(${n==='All'?9999:n},this)">${n}M${n==='All'?'':''}</button>`).join('')}
+      </div>
+      <canvas id="chartTrend" height="180"></canvas>
+    </div>
+
+    <!-- Cash vs Bank trend -->
+    <div class="chart-card">
+      <div class="ctitle">Cash vs Bank Over Time</div>
+      <div class="csub">Monthly breakdown by payment type</div>
+      <div class="range-row" id="splitRangeRow">
+        ${[6,12,24].map(n=>`<button class="rbtn ${n===12?'active':''}" onclick="setSplitN(${n},this)">${n}M</button>`).join('')}
+      </div>
+      <canvas id="chartSplit" height="200"></canvas>
+    </div>
+
+    <!-- Per-year monthly breakdown -->
+    <div class="chart-card">
+      <div class="ctitle">Year Breakdown by Month</div>
+      <div class="csub">Monthly income for a selected year</div>
+      <div class="range-row" id="yearMonthRow">
+        ${calYrs.map(y=>`<button class="rbtn ${y===calYrs[calYrs.length-1]?'active':''}" onclick="setYearSel(${y},this)">${y}</button>`).join('')}
+        ${pracYears().map(py=>`<button class="rbtn" onclick="setPracYearSel('${py.label}',this)">${py.label}</button>`).join('')}
+      </div>
+      <canvas id="chartYearMonth" height="200"></canvas>
+    </div>
+
+    <!-- Same month comparison -->
+    <div class="chart-card">
+      <div class="ctitle">Same Month — Year Comparison</div>
+      <div class="csub">Compare the same month across years</div>
+      <div class="range-row" id="compareMonthRow">
+        ${monthNames.map((n,i)=>`<button class="rbtn ${String(i+1).padStart(2,'0')===chartCompareMonth?'active':''}" onclick="setCompareMonth('${String(i+1).padStart(2,'0')}',this)">${n}</button>`).join('')}
+      </div>
+      <canvas id="chartCompare" height="180"></canvas>
+    </div>
+  `;
+
+  chartTrendN = 12;
+  splitN = 12;
+  chartYearSel = calYrs[calYrs.length-1];
+  renderTrendChart();
+  renderSplitChart();
+  renderYearMonthChart();
+  renderCompareChart();
+}
+
+let splitN = 12;
+
+function getRecentMonths(n) {
+  const all = allMonths();
+  return n >= 9999 ? all : all.slice(-n);
+}
+
+function renderTrendChart() {
+  destroyChart('chartTrend');
+  const months = getRecentMonths(chartTrendN);
+  const data = months.map(m => sumMonth(m).total);
+  if (!months.length) return;
+  const ctx = document.getElementById('chartTrend');
+  if (!ctx) return;
+  const c = ctx.getContext('2d');
+  const grad = c.createLinearGradient(0,0,0,180);
+  grad.addColorStop(0,'rgba(168,216,120,0.3)'); grad.addColorStop(1,'rgba(168,216,120,0)');
+  charts['chartTrend'] = new Chart(ctx, {
+    type:'line',
+    data:{labels:months.map(m=>monthShort(m)+(months.length>18?'\n'+m.slice(0,4):'')),datasets:[{label:'Total',data,borderColor:'#a8d878',backgroundColor:grad,tension:0.35,fill:true,pointBackgroundColor:'#a8d878',pointRadius:3,pointHoverRadius:5,borderWidth:2}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${fmt(c.raw)}`}}},scales:{x:{grid:{color:'#2a342a'},ticks:{color:'#6a846a',font:{size:10}}},y:{grid:{color:'#2a342a'},ticks:{color:'#6a846a',font:{size:10},callback:v=>'€'+v},beginAtZero:true}}}
+  });
+}
+
+function setTrendN(n, el) {
+  chartTrendN = n;
+  document.querySelectorAll('#trendRangeRow .rbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderTrendChart();
+}
+
+function renderSplitChart() {
+  destroyChart('chartSplit');
+  const months = getRecentMonths(splitN);
+  const ctx = document.getElementById('chartSplit'); if(!ctx)return;
+  charts['chartSplit'] = new Chart(ctx, {
+    type:'bar',
+    data:{labels:months.map(m=>monthShort(m)),datasets:[
+      {label:'Cash',data:months.map(m=>sumMonth(m).cash),backgroundColor:'rgba(126,200,126,0.8)',borderRadius:3,borderSkipped:false},
+      {label:'Bank',data:months.map(m=>sumMonth(m).bank),backgroundColor:'rgba(90,180,212,0.8)',borderRadius:3,borderSkipped:false}
+    ]},
+    options:{plugins:{legend:{labels:{color:'#6a846a',font:{size:10},boxWidth:10}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmt(c.raw)}`}}},scales:{x:{stacked:true,grid:{color:'#2a342a'},ticks:{color:'#6a846a',font:{size:10}}},y:{stacked:true,grid:{color:'#2a342a'},ticks:{color:'#6a846a',font:{size:10},callback:v=>'€'+v},beginAtZero:true}}}
+  });
+}
+
+function setSplitN(n,el){
+  splitN=n;
+  document.querySelectorAll('#splitRangeRow .rbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderSplitChart();
+}
+
+let pracYearSel = null;
+
+function setYearSel(y, el) {
+  chartYearSel = y; pracYearSel = null;
+  document.querySelectorAll('#yearMonthRow .rbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderYearMonthChart();
+}
+
+function setPracYearSel(label, el) {
+  pracYearSel = label; chartYearSel = null;
+  document.querySelectorAll('#yearMonthRow .rbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderYearMonthChart();
+}
+
+function renderYearMonthChart() {
+  destroyChart('chartYearMonth');
+  const ctx = document.getElementById('chartYearMonth'); if(!ctx)return;
+  let months;
+  if (pracYearSel) {
+    const py = pracYears().find(p=>p.label===pracYearSel);
+    months = py ? monthsInPracYear(py) : [];
+  } else {
+    months = monthsInCalYear(chartYearSel);
+  }
+  const cashD = months.map(m=>sumMonth(m).cash);
+  const bankD = months.map(m=>sumMonth(m).bank);
+  charts['chartYearMonth'] = new Chart(ctx, {
+    type:'bar',
+    data:{labels:months.map(m=>monthShort(m)),datasets:[
+      {label:'Cash',data:cashD,backgroundColor:'rgba(126,200,126,0.85)',borderRadius:4,borderSkipped:false},
+      {label:'Bank',data:bankD,backgroundColor:'rgba(90,180,212,0.85)',borderRadius:4,borderSkipped:false}
+    ]},
+    options:{plugins:{legend:{labels:{color:'#6a846a',font:{size:10},boxWidth:10}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmt(c.raw)}`}}},scales:{x:{stacked:true,grid:{color:'#2a342a'},ticks:{color:'#6a846a',font:{size:10}}},y:{stacked:true,grid:{color:'#2a342a'},ticks:{color:'#6a846a',font:{size:10},callback:v=>'€'+v},beginAtZero:true}}}
+  });
+}
+
+function setCompareMonth(mm, el) {
+  chartCompareMonth = mm;
+  document.querySelectorAll('#compareMonthRow .rbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderCompareChart();
+}
+
+function renderCompareChart() {
+  destroyChart('chartCompare');
+  const ctx = document.getElementById('chartCompare'); if(!ctx)return;
+  // Collect all years that have this month
+  const allMs = allMonths().filter(m => m.slice(5,7) === chartCompareMonth);
+  if (!allMs.length) { return; }
+  const labels = allMs.map(m => m.slice(0,4));
+  const cashD = allMs.map(m => sumMonth(m).cash);
+  const bankD = allMs.map(m => sumMonth(m).bank);
+  const totalD = allMs.map(m => sumMonth(m).total);
+  charts['chartCompare'] = new Chart(ctx, {
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Cash',data:cashD,backgroundColor:'rgba(126,200,126,0.8)',borderRadius:4,borderSkipped:false},
+      {label:'Bank',data:bankD,backgroundColor:'rgba(90,180,212,0.8)',borderRadius:4,borderSkipped:false}
+    ]},
+    options:{plugins:{legend:{labels:{color:'#6a846a',font:{size:10},boxWidth:10}},tooltip:{callbacks:{afterBody:items=>[`Total: ${fmt(totalD[items[0].dataIndex])}`]}}},scales:{x:{stacked:true,grid:{color:'#2a342a'},ticks:{color:'#6a846a',font:{size:10}}},y:{stacked:true,grid:{color:'#2a342a'},ticks:{color:'#6a846a',font:{size:10},callback:v=>'€'+v},beginAtZero:true}}}
+  });
+}
+
+/* ══════════════════════════════════════
+   ADD / DELETE
+══════════════════════════════════════ */
+function openModal() {
+  document.getElementById('entryDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('entryCash').value = '';
+  document.getElementById('entryBank').value = '';
+  document.getElementById('previewTotal').textContent = '€0.00';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+function updatePreview() {
+  const c = parseFloat(document.getElementById('entryCash').value)||0;
+  const b = parseFloat(document.getElementById('entryBank').value)||0;
+  document.getElementById('previewTotal').textContent = fmtD(c+b);
+}
+
+function saveEntry() {
+  const date = document.getElementById('entryDate').value;
+  const cash = parseFloat(document.getElementById('entryCash').value)||0;
+  const bank = parseFloat(document.getElementById('entryBank').value)||0;
+  if (!date) { alert('Please select a date.'); return; }
+  if (cash === 0 && bank === 0) { alert('Please enter at least one amount.'); return; }
+  if (date < '2022-11-01') { alert('Date must be from November 2022 onwards.'); return; }
+  // Check for duplicate date
+  const existing = entries.findIndex(e => e.date === date);
+  if (existing >= 0) {
+    if (!confirm(`An entry for ${date} already exists. Replace it?`)) return;
+    entries.splice(existing, 1);
+  }
+  entries.push({date, cash, bank});
+  entries.sort((a,b)=>a.date.localeCompare(b.date));
+  localStorage.setItem('pi_entries', JSON.stringify(entries));
+  // Set daily view to this month
+  dailyMonth = date.slice(0,7);
+  closeModal();
+  renderPage(currentPage);
+}
+
+function deleteEntry(idx) {
+  if (!confirm('Delete this entry?')) return;
+  entries.splice(idx,1);
+  localStorage.setItem('pi_entries', JSON.stringify(entries));
+  renderPage(currentPage);
+}
+
+/* ══════════════════════════════════════
+   EXPORT
+══════════════════════════════════════ */
+function exportCSV() {
+  if (!entries.length) { alert('No entries to export.'); return; }
+  const header = ['Date','Cash (€)','Bank (€)','Total (€)'];
+  const rows = entries.map(e=>[e.date, e.cash.toFixed(2), e.bank.toFixed(2), (e.cash+e.bank).toFixed(2)]);
+  const csv = [header,...rows].map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  a.download = 'practice-income.csv'; a.click();
+}
+
+/* ══════════════════════════════════════
+   PWA
+══════════════════════════════════════ */
+(function(){
+  const manifest={name:"PracticeIncome",short_name:"Income",description:"Track practice income",start_url:"./index.html",display:"standalone",background_color:"#0a0f0a",theme_color:"#0a0f0a",orientation:"portrait",icons:[{src:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="80" fill="#0a0f0a"/><text x="256" y="340" font-size="300" text-anchor="middle" font-family="Georgia,serif" fill="#a8d878">€</text></svg>'),sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}]};
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'});
+  const link=document.createElement('link');link.rel='manifest';link.href=URL.createObjectURL(blob);document.head.appendChild(link);
+  if('serviceWorker' in navigator){const sw=`const C='pi-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./'])).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));`;navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'text/javascript'}))).catch(()=>{});}
+})();
+
+/* ══════════════════════════════════════
+   INIT
+══════════════════════════════════════ */
+document.getElementById('modalOverlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
+Chart.defaults.color='#6a846a';
+Chart.defaults.font.family='IBM Plex Sans';
+renderDaily();
+</script>
+</body>
+</html>
